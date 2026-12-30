@@ -1,0 +1,4 @@
+interface:
+  display_name: "镜序做剧"
+  short_description: "从立项、角色表演和多机位连戏到分批生成、剪映交片与版权取证"
+  default_prompt: "用 $jingxu-drama 按我的做剧流程接手当前项目，核准版本和进度，从下一处未完成的任务继续。"
