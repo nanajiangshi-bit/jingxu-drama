@@ -44,6 +44,10 @@ def audit(data, stage):
         missing(scene, COMMON, key)
         if type(scene.get("持续对话")) is not bool:
             fail(key, "须明确是否持续对话")
+        order = scene.get("必看顺序")
+        if "必看顺序" in scene and not unique(order):
+            fail(key, "必看顺序须为非空且不重复的文字列表")
+            order = None
         for level in dict.fromkeys(("分镜", stage)):
             tag = key + "/" + level
             part = scene.get(level)
@@ -60,6 +64,7 @@ def audit(data, stage):
             if not isinstance(shots, list) or not shots:
                 fail(tag, "没有逐镜记录")
                 continue
+            shown = []
             views = set()
             prev = -1
             for i, shot in enumerate(shots, 1):
@@ -68,6 +73,15 @@ def audit(data, stage):
                     fail(at, "缺镜头数据")
                     continue
                 missing(shot, ("原始视点", "对象", "切点"), at)
+                if "首次呈现" in shot:
+                    marks = shot["首次呈现"]
+                    if order is None:
+                        fail(at, "缺有效的场级必看顺序")
+                    if not unique(marks):
+                        fail(at, "首次呈现须为非空且不重复的文字列表")
+                    else:
+                        shown.extend(marks)
+                    missing(shot, ("变化证据",), at)
                 t = shot.get("秒")
                 if (type(t) not in (int, float) or not math.isfinite(t) or t < 0 or t <= prev):
                     fail(at, "按本阶段时间线填写递增起秒")
@@ -78,6 +92,8 @@ def audit(data, stage):
                     fail(at, "内容应为人物、细节或环境")
                 if role == "人物" and filled(shot.get("原始视点")):
                     views.add(shot["原始视点"].strip())
+            if order is not None and shown != order:
+                fail(tag, f"关键转折漏项、重复或错序，应见 {order}，记录为 {shown}")
             if scene.get("持续对话"):
                 missing(part, ("听者反应",), tag)
                 if len(views) < 2 and not (filled(part.get("单机依据")) and filled(part.get("关系变化"))):
